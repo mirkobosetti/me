@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "nuxt dev",
+    "dev:preview": "DATABASE_URL='' NUXT_DATABASE_URL='' NUXT_PUBLIC_LOCAL_NOTES=true nuxt dev --host 127.0.0.1 --port 3271 --dotenv .env.local",
     "build": "nuxt build",
     "generate": "nuxt generate",
     "preview": "nuxt preview",

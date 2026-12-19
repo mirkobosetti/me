@@ -1,74 +1,129 @@
 <script setup lang="ts">
-import { usePdf } from '~/composables/usePdf'
-
-const { openPdf } = usePdf()
 const open = ref(false)
-
 const links = [
-  { label: 'about', to: '/#about' },
-  { label: 'work', to: '/#experience' },
-  { label: 'projects', to: '/#projects' },
-  { label: 'skills', to: '/#skills' },
-  { label: 'notes', to: '/#notes' },
-  { label: 'contact', to: '/#contact' }
+  ['projects', 'Progetti'],
+  ['experience', 'Percorso'],
+  ['lab', 'Laboratorio'],
+  ['notes', 'Bacheca']
 ]
+const menu = ref<HTMLButtonElement>()
+function closeMenu() {
+  if (!open.value) return
+  open.value = false
+  menu.value?.focus()
+}
+const route = useRoute()
+watch(
+  () => route.fullPath,
+  () => {
+    open.value = false
+  }
+)
 </script>
-
 <template>
-  <header
-    class="sticky top-0 z-50 border-b border-border bg-bg/80 backdrop-blur-md supports-[backdrop-filter]:bg-bg/60"
-  >
-    <div class="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-      <NuxtLink to="/" class="group flex items-center gap-2 font-display text-lg font-bold">
-        <span class="text-accent">mirko</span>
-        <span class="text-faint">@portfolio</span>
-        <span class="caret h-4" aria-hidden="true" />
-      </NuxtLink>
-
-      <!-- Desktop nav -->
-      <nav class="hidden items-center gap-1 md:flex">
-        <NuxtLink
-          v-for="link in links"
-          :key="link.to"
-          :to="link.to"
-          class="rounded-[3px] px-3 py-2 font-mono text-sm text-muted transition-colors hover:text-accent"
-        >
-          <span class="text-faint">/</span>{{ link.label }}
-        </NuxtLink>
-        <UiButton size="sm" class="ml-2" @click="openPdf">
-          <Icon name="mdi:file-account-outline" class="text-base" />
-          CV
-        </UiButton>
-      </nav>
-
-      <!-- Mobile toggle -->
-      <button
-        class="flex h-10 w-10 items-center justify-center rounded-[3px] border border-border text-text md:hidden"
-        :aria-expanded="open"
-        aria-label="Toggle menu"
-        @click="open = !open"
+  <header class="masthead shell" @keydown.esc="closeMenu">
+    <NuxtLink to="/" class="brand" aria-label="Mirko Bosetti, home" @click="open = false"
+      ><SignatureMark
+    /></NuxtLink>
+    <nav id="navigation" :class="{ open }" aria-label="Navigazione principale">
+      <NuxtLink
+        v-for="[hash, label] in links"
+        :key="hash"
+        :to="'/#' + hash"
+        @click="open = false"
+        >{{ label }}</NuxtLink
       >
-        <Icon :name="open ? 'mdi:close' : 'mdi:menu'" class="text-xl" />
-      </button>
-    </div>
-
-    <!-- Mobile menu -->
-    <Transition name="page">
-      <nav v-if="open" class="border-t border-border bg-surface px-4 py-3 md:hidden">
-        <NuxtLink
-          v-for="link in links"
-          :key="link.to"
-          :to="link.to"
-          class="block rounded-[3px] px-2 py-3 font-mono text-base text-muted transition-colors hover:text-accent"
-          @click="open = false"
-        >
-          <span class="text-faint">~/</span>{{ link.label }}
-        </NuxtLink>
-        <UiButton size="md" class="mt-2 w-full" @click="openPdf(); open = false">
-          <Icon name="mdi:file-account-outline" class="text-base" />
-          View CV
-        </UiButton>
-      </nav>
-    </Transition>
+    </nav>
+    <NuxtLink class="text-link contact-link" to="/#contact" @click="open = false"
+      >Scrivimi <Icon name="lucide:arrow-up-right"
+    /></NuxtLink>
+    <button
+      ref="menu"
+      class="menu"
+      aria-controls="navigation"
+      :aria-expanded="open"
+      :aria-label="open ? 'Chiudi menu' : 'Apri menu'"
+      @click="open = !open"
+    >
+      <Icon :name="open ? 'lucide:x' : 'lucide:menu'" />
+    </button>
   </header>
 </template>
+<style scoped>
+.masthead {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 26px;
+  height: clamp(82px, 7.7vw, 114px);
+  font-size: clamp(1rem, 1.22vw, 1.12rem);
+  letter-spacing: -0.025em;
+  font-weight: 500;
+  z-index: 5;
+}
+.brand {
+  color: var(--color-accent);
+  width: clamp(64px, 5.5vw, 82px);
+  padding-block: 6px;
+  transform: rotate(-5deg);
+}
+nav {
+  display: flex;
+  gap: clamp(22px, 3vw, 54px);
+  align-items: center;
+}
+nav a {
+  transition: color 0.2s;
+  line-height: 44px;
+}
+nav a:hover {
+  color: var(--color-accent);
+}
+.contact-link {
+  font-weight: 550;
+  gap: 0.25em;
+}
+.contact-link span {
+  font-size: 1.28em;
+}
+.menu {
+  display: none;
+}
+@media (max-width: 760px) {
+  .masthead {
+    gap: 16px;
+    height: 74px;
+  }
+  .brand {
+    width: 58px;
+    margin-right: auto;
+  }
+  .menu {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    font-size: 23px;
+    margin-right: -10px;
+  }
+  nav {
+    display: none;
+    position: absolute;
+    inset: 100% -6% auto;
+    background: var(--color-bg);
+    padding: 10px 6% 36px;
+    box-shadow: 0 12px 15px -15px #26242040;
+    border-bottom: 1px solid var(--color-border);
+  }
+  nav.open {
+    display: grid;
+    gap: 0;
+  }
+  nav a {
+    font-size: 1.4rem;
+    line-height: 2.6;
+    border-top: 1px solid var(--color-border);
+  }
+}
+</style>

@@ -1,9 +1,8 @@
 # Portfolio — mirkobosetti
 
 Personal portfolio of Mirko Bosetti, Full Stack Web Developer. Server-rendered with **Nuxt 4**,
-styled with **Tailwind v4**, wearing a dot-matrix terminal aesthetic built around the
-[Doto](https://fonts.google.com/specimen/Doto) pixel typeface (paired with JetBrains Mono
-for body copy).
+styled with **Tailwind v4**. The home page combines a hand-drawn cat, a scroll-driven
+cable car, a project console and a public drawing board.
 
 ## Stack
 
@@ -20,6 +19,11 @@ npm install
 cp .env.example .env   # add your Neon DATABASE_URL
 npm run dev            # http://localhost:3000
 ```
+
+For a local preview, run `npm run dev:preview` and open [127.0.0.1:3271](http://127.0.0.1:3271/).
+Drawings stay in the current tab's session storage and can be removed from the board.
+Click the coffee cup to trigger a break or tap the cat for a reply. In the lab, select
+a project with the dial, swipe or arrow keys and click the image to enlarge it.
 
 ## Environment
 
@@ -51,7 +55,7 @@ like Supabase did). A daily keep-alive ping avoids cold-start latency:
 - `server/routes/sitemap.xml.get.ts` + `server/routes/llms.txt.get.ts` — generated at
   request time from `shared/site.ts`, so they stay in sync with the content
 - `shared/site.ts` — single text-only source of truth for slugs, profile and summaries.
-  **When adding a project or experience, update it too.**
+  Commercial products are defined once in `products` and appear in the index, detail pages, sitemap and llms.txt. Keep the personal project and experience data in sync with `app/data`.
 - `scripts/generate-icons.mjs` — regenerates favicon set + `og.png` from the SVG sources
   (`public/favicon.svg`, `scripts/assets/*.svg`); needs `sharp` (devDep) and `ffmpeg`
 - `scripts/optimize-images.mjs` — converts heavy screenshots to WebP before committing

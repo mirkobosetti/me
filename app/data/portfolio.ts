@@ -2,7 +2,6 @@ import logoDaze from '@/assets/images/logo_daze.svg'
 import logoCving from '@/assets/images/logo_cving.png'
 import logoOripan from '@/assets/images/logo_oripan.png'
 import avatar from '@/assets/images/avatar.png'
-import projectPortfolio from '@/assets/images/project_portfolio.png'
 import projectDrinkando from '@/assets/images/project_drinkando.png'
 import projectKingmaker from '@/assets/images/project_kingmaker.webp'
 import projectCarAI from '@/assets/images/project_carai.webp'
@@ -14,7 +13,7 @@ export const personalInfo = {
   name: 'Mirko Bosetti',
   title: 'Full Stack Web Developer',
   location: 'Trento, Italy',
-  yearsExperience: '6+',
+  yearsExperience: '7+',
   availability: 'Available for Opportunities',
   avatar: avatar,
   hero: {
@@ -25,7 +24,7 @@ export const personalInfo = {
   },
   about: {
     summary: [
-      'Full Stack Web Developer with <strong>6+ years of experience</strong> building modern, scalable web applications. Expert in the <strong>Vue.js ecosystem</strong> (Vue 2/3, Nuxt.js), now also working with <strong>React</strong> and <strong>.NET</strong> APIs, with a strong focus on performance optimization, user experience, and clean code architecture.',
+      'Full Stack Web Developer with <strong>7+ years of experience</strong> building modern, scalable web applications. Expert in the <strong>Vue.js ecosystem</strong> (Vue 2/3, Nuxt.js), now also working with <strong>React</strong> and <strong>.NET</strong> APIs, with a strong focus on performance optimization, user experience, and clean code architecture.',
       'Currently at <strong>Daze</strong>, an Italian e-mobility company, building web platforms for EV charging with React, MUI and .NET. Previously at <strong>Cving</strong> I built a back-office dashboard, the candidate platform, and a real-time video interview system using <strong>WebRTC</strong> and <strong>Socket.io</strong>.',
       'On the side I am co-founder of <strong>Rhaeticon</strong>, where I design and ship production web projects end to end.'
     ],
@@ -82,34 +81,28 @@ export const workExperiences: workExperience[] = [
     step: 1,
     company: {
       name: 'Daze',
-      location: 'Bergamo, Italy',
+      location: 'Bergamo, Italia',
       description:
-        'Daze Technology s.r.l. — Italian e-mobility company designing EV charging hardware and the software platforms around it.',
+        'Daze progetta sistemi di ricarica per veicoli elettrici e sviluppa il software per gestirli.',
       linkedin: 'https://www.linkedin.com/company/dazetechnology/'
     },
-    location: 'Bergamo, Italy',
+    location: 'Bergamo, Italia',
     remote: true,
     logo: logoDaze,
-    period: '01/2026 - Present',
+    period: '01/2026 – oggi',
     title: 'Full Stack Web Developer',
     description:
       'Building web platforms for the e-mobility world, working across the stack with React on the frontend and .NET APIs on the backend.',
     contributions: [
       {
-        description:
-          'Develop frontend features with React and MUI (Material UI) for the EV charging management platforms.'
+        description: 'Sviluppo le interfacce delle piattaforme di ricarica con React e Material UI.'
       },
-      {
-        description: 'Design and maintain backend REST APIs with .NET.'
-      },
+      { description: 'Progetto e mantengo le API REST in .NET.' },
       {
         description:
-          'Work in a Scrum team with Jira, contributing through pull requests and code reviews.'
+          'Collaboro con il team in Scrum, dalle attività su Jira alle revisioni del codice.'
       },
-      {
-        description:
-          'Adopt AI-assisted development workflows (Claude Code) to speed up delivery while keeping code quality high.'
-      }
+      { description: 'Uso Claude Code come supporto allo sviluppo.' }
     ],
     technologies: [
       'React',
@@ -127,13 +120,12 @@ export const workExperiences: workExperience[] = [
   {
     step: 2,
     company: {
-      name: 'Cving',
-      location: 'Milan, Italy',
-      description:
-        'The first platform experience dedicated to the world of work, experience, entertainment, and career.',
+      name: 'CVing',
+      location: 'Milano, Italia',
+      description: 'CVing mette in contatto aziende e candidati, dalla candidatura al colloquio.',
       linkedin: 'https://www.linkedin.com/company/cving/'
     },
-    location: 'Milan, Italy',
+    location: 'Milano, Italia',
     remote: true,
     logo: logoCving,
     period: '02/2022 - 01/2026',
@@ -142,19 +134,16 @@ export const workExperiences: workExperience[] = [
     contributions: [
       {
         description:
-          'Created a back-office dashboard using Vue3 and Tailwind CSS. Used by our company employees to manage recruiters, candidates, companies and their campaigns.'
+          'Ho creato la dashboard in Vue 3 e Tailwind per gestire recruiter, candidati, aziende e campagne.'
+      },
+      { description: 'Ho curato prestazioni e SEO del sito dei candidati in Nuxt 2.' },
+      {
+        description:
+          'Ho sviluppato nuove funzionalità e corretto problemi nella piattaforma in Vue 2 per i recruiter.'
       },
       {
         description:
-          'Mantained and improved the website used by candidates (https://www.cving.com) using Nuxt2. Optimizing performance and SEO.'
-      },
-      {
-        description:
-          'Mantained the website used by recruiters (https://recruiter.cving.com) using vue2. Implemented new features and fixed bugs.'
-      },
-      {
-        description:
-          'Built an internal video interview platform from scratch similar to Google Meet using Vue3 WebRTC and socket (both FE and BE in express.js) and enabling seamless video calls between candidates and recruiters.'
+          'Ho realizzato il sistema di videocolloqui con Vue 3, WebRTC, Socket.IO ed Express, lavorando sia sul client sia sul server.'
       }
     ],
     technologies: [
@@ -195,11 +184,12 @@ export const workExperiences: workExperience[] = [
     step: 3,
     company: {
       name: 'Oripan',
-      location: 'Tione di Trento, Italy',
-      description: 'A software company focused on enterprise solutions.',
+      location: 'Tione di Trento, Italia',
+      description:
+        'Oripan sviluppa software per i processi produttivi e la logistica delle aziende.',
       linkedin: 'https://www.linkedin.com/company/oripan/'
     },
-    location: 'Tione di Trento, Italy',
+    location: 'Tione di Trento, Italia',
     remote: false,
     logo: logoOripan,
     period: '08/2019 - 02/2022',
@@ -208,17 +198,13 @@ export const workExperiences: workExperience[] = [
     contributions: [
       {
         description:
-          'Converted old visual basic application to web applications using ASP.NET Core and Amin LTE template and DevExtreme components.'
+          'Ho riscritto per il web applicazioni Visual Basic usando ASP.NET Core e DevExtreme.'
       },
-      {
-        description: 'Developed a new version of the product line management software using Vue2'
-      },
-      {
-        description: 'Optimized applications for maximum speed and scalability.'
-      },
+      { description: 'Ho sviluppato la nuova versione del gestionale di linea con Vue 2.' },
+      { description: 'Ho ottimizzato le prestazioni delle applicazioni.' },
       {
         description:
-          'Complete redesign of a warehouse management system for Falcon and Zebra barcode readers, building a lightweight, optimized web application for mobile scanning devices.'
+          'Ho riprogettato la gestione del magazzino per i lettori di codici a barre Falcon e Zebra, adattando l’interfaccia ai palmari.'
       }
     ],
     technologies: [
@@ -270,49 +256,49 @@ export const projects = [
   {
     slug: 'pixellini-sbarazzini',
     title: 'Pixellini Sbarazzini',
-    description: 'Interactive Particle Image Effect',
+    description: 'Immagini di particelle',
     image: projectPixelliniSbarazzini,
     technologies: ['TypeScript', 'Canvas API', 'Particle Systems', 'Physics Simulation']
   },
   {
     slug: 'streetsai',
     title: 'StreetsAI',
-    description: 'Autonomous Driving with Real-World Maps',
+    description: 'Guida autonoma su mappe reali',
     image: projectStreetsAI,
     technologies: ['TypeScript', 'Canvas API', 'Neural Networks', 'OpenStreetMap API']
   },
   {
     slug: 'kingmaker',
     title: 'Kingmaker',
-    description: 'Pathfinder:Kingmaker - Game Assistant',
+    description: 'Assistente di gioco',
     image: projectKingmaker,
     technologies: ['Vue.js', 'Pinia', 'MongoDB', 'Desktop Only']
   },
   {
     slug: 'carai',
     title: 'CarAI',
-    description: 'AI-Powered Car',
+    description: 'Reti neurali al volante',
     image: projectCarAI,
     technologies: ['Typescript', 'Vite']
   },
   {
     slug: 'portfolio-website',
     title: 'Portfolio',
-    description: 'This very site. Rebuilt on Nuxt with a terminal aesthetic.',
-    image: projectPortfolio,
+    description: 'Portfolio interattivo in Nuxt.',
+    image: '/og.png',
     technologies: ['Nuxt 4', 'Vue 3', 'TypeScript', 'Tailwind v4', 'Neon Postgres']
   },
   {
     slug: 'gestoide',
     title: 'Gestoide',
-    description: 'Media Manager Web App',
-    image: null,
+    description: 'Gestione di contenuti multimediali',
+    image: '/gestoide.svg',
     technologies: ['Angular', 'Express.js', 'MongoDB', 'Bootstrap']
   },
   {
     slug: 'drinkando',
     title: 'Drinkando',
-    description: 'Late Night Game with Friends',
+    description: 'Gioco da tavolo tra amici',
     image: projectDrinkando,
     technologies: ['Vue.js', 'Pinia', 'Mobile Only']
   }
@@ -358,4 +344,3 @@ export const socialLinks = {
   linkedin: 'https://www.linkedin.com/in/mirkobosetti',
   email: 'mirkobosetti1998@gmail.com'
 }
-

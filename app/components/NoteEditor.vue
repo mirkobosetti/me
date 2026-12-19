@@ -5,7 +5,12 @@ interface NoteData {
   description: string
 }
 
-const props = defineProps<{ open: boolean; saving?: boolean }>()
+const props = defineProps<{
+  open: boolean
+  saving?: boolean
+  preview?: boolean
+  postError?: string
+}>()
 const emit = defineEmits<{
   'update:open': [value: boolean]
   save: [note: NoteData]
@@ -13,220 +18,583 @@ const emit = defineEmits<{
 
 const SIZE = 300
 const MAX_DESC = 50
+const PAPER = '#faf8ef'
+const colors = [
+  { name: 'Blu', ink: '#234cf2' },
+  { name: 'Nero', ink: '#21221f' },
+  { name: 'Verde', ink: '#13845e' },
+  { name: 'Azzurro', ink: '#36a9d8' },
+  { name: 'Viola', ink: '#9452c7' },
+  { name: 'Rosa', ink: '#e65da4' },
+  { name: 'Rosso', ink: '#e44632' },
+  { name: 'Giallo', ink: '#ffb928' }
+] as const
+const sizes = [
+  { label: 'Fine', width: 2 },
+  { label: 'Medio', width: 5 },
+  { label: 'Spesso', width: 10 }
+]
 
 const canvas = ref<HTMLCanvasElement>()
-const ctx = ref<CanvasRenderingContext2D | null>(null)
-const isDrawing = ref(false)
+const tip = ref<HTMLSpanElement>()
+const nameInput = ref<HTMLInputElement>()
 const author = ref('')
 const description = ref('')
 const error = ref('')
-
-const currentColor = ref('#111111')
-const pencilSize = ref<'S' | 'M' | 'L'>('S')
-const history = ref<ImageData[]>([])
+const color = ref<string>(colors[0].ink)
+const erasing = ref(false)
+const width = ref(2)
+const brushWidth = computed(() => (erasing.value ? width.value * 2 + 6 : width.value))
+const drawing = ref(false)
+const history = shallowRef<ImageData[]>([])
 const step = ref(-1)
+const blank = computed(() => history.value[step.value] === paper)
+const busy = computed(() => props.saving || drawing.value)
+let ctx: CanvasRenderingContext2D | null = null
+let paper: ImageData | undefined
+let pointer: number | undefined
+let last = { x: 0, y: 0 }
+let midpoint = last
 
-const colors = ['#111111', '#ffffff', '#ff6b6b', '#64b5f6', '#7ee787', '#ffc233', '#ffb74d', '#ba68c8']
-const widthMap = { S: 2, M: 5, L: 10 }
-const PAPER = '#e8e8e8'
-
-const initCanvas = () => {
+function initCanvas() {
   if (!canvas.value) return
-  canvas.value.width = SIZE
-  canvas.value.height = SIZE
-  ctx.value = canvas.value.getContext('2d')
-  if (!ctx.value) return
-  ctx.value.lineCap = 'round'
-  ctx.value.lineJoin = 'round'
-  ctx.value.fillStyle = PAPER
-  ctx.value.fillRect(0, 0, SIZE, SIZE)
-  history.value = []
-  step.value = -1
-  saveHistory()
+  ctx = canvas.value.getContext('2d', { willReadFrequently: true })
+  if (!ctx) {
+    error.value = 'Impossibile aprire la tela. Prova a ricaricare la pagina.'
+    return
+  }
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  ctx.fillStyle = PAPER
+  ctx.fillRect(0, 0, SIZE, SIZE)
+  paper = ctx.getImageData(0, 0, SIZE, SIZE)
+  history.value = [paper]
+  step.value = 0
 }
 
-const saveHistory = () => {
-  if (!ctx.value || !canvas.value) return
-  history.value = history.value.slice(0, step.value + 1)
-  history.value.push(ctx.value.getImageData(0, 0, SIZE, SIZE))
+function remember(image: ImageData) {
+  const previous = history.value[step.value]
+  const pixels = new Uint32Array(image.data.buffer)
+  // Skip unchanged strokes and keep the original paper for fully erased drawings.
+  if (previous) {
+    const before = new Uint32Array(previous.data.buffer)
+    if (pixels.every((pixel, i) => pixel === before[i])) return
+  }
+  if (paper && erasing.value && image !== paper) {
+    const background = new Uint32Array(paper.data.buffer)[0]
+    if (pixels.every((pixel) => pixel === background)) image = paper
+  }
+  history.value = [...history.value.slice(0, step.value + 1), image].slice(-40)
   step.value = history.value.length - 1
-  if (history.value.length > 40) {
-    history.value.shift()
-    step.value--
-  }
 }
 
-const restore = () => {
-  const img = history.value[step.value]
-  if (img && ctx.value) ctx.value.putImageData(img, 0, 0)
+function restore(index: number) {
+  const image = history.value[index]
+  if (!ctx || !image || busy.value) return
+  ctx.putImageData(image, 0, 0)
+  step.value = index
+  error.value = ''
 }
-const undo = () => step.value > 0 && (step.value--, restore())
-const redo = () => step.value < history.value.length - 1 && (step.value++, restore())
 
-const pos = (e: MouseEvent | TouchEvent) => {
+function clear() {
+  if (!paper || !ctx) return
+  ctx.putImageData(paper, 0, 0)
+  remember(paper)
+  erasing.value = false
+}
+
+function pickColor(ink: string) {
+  color.value = ink
+  erasing.value = false
+}
+
+function shortcuts(event: KeyboardEvent) {
+  if (event.target instanceof HTMLInputElement || !(event.metaKey || event.ctrlKey)) return
+  const key = event.key.toLowerCase()
+  if (key !== 'z' && key !== 'y') return
+  event.preventDefault()
+  restore(step.value + (key === 'y' || event.shiftKey ? 1 : -1))
+}
+
+function position(event: PointerEvent) {
   const rect = canvas.value!.getBoundingClientRect()
-  const t = 'touches' in e ? e.touches[0] : (e as MouseEvent)
-  if (!t) return { x: 0, y: 0 }
   return {
-    x: ((t.clientX - rect.left) * SIZE) / rect.width,
-    y: ((t.clientY - rect.top) * SIZE) / rect.height
+    x: ((event.clientX - rect.left) * SIZE) / rect.width,
+    y: ((event.clientY - rect.top) * SIZE) / rect.height
   }
 }
 
-const start = (e: MouseEvent | TouchEvent) => {
-  if (!ctx.value) return
-  isDrawing.value = true
-  const { x, y } = pos(e)
-  ctx.value.strokeStyle = currentColor.value
-  ctx.value.lineWidth = widthMap[pencilSize.value]
-  ctx.value.beginPath()
-  ctx.value.moveTo(x, y)
-  ctx.value.lineTo(x, y)
-  ctx.value.stroke()
+function start(event: PointerEvent) {
+  if (!ctx || !canvas.value || busy.value || event.button !== 0 || !event.isPrimary) return
+  canvas.value.focus({ preventScroll: true })
+  if (erasing.value && blank.value) return
+  error.value = ''
+  canvas.value.setPointerCapture(event.pointerId)
+  pointer = event.pointerId
+  drawing.value = true
+  last = midpoint = position(event)
+  ctx.strokeStyle = ctx.fillStyle = erasing.value ? PAPER : color.value
+  ctx.lineWidth = brushWidth.value
+  ctx.beginPath()
+  ctx.arc(last.x, last.y, ctx.lineWidth / 2, 0, Math.PI * 2)
+  ctx.fill()
 }
-const move = (e: MouseEvent | TouchEvent) => {
-  if (!isDrawing.value || !ctx.value) return
-  const { x, y } = pos(e)
-  ctx.value.lineTo(x, y)
-  ctx.value.stroke()
-  ctx.value.beginPath()
-  ctx.value.moveTo(x, y)
-}
-const end = () => {
-  if (isDrawing.value) {
-    isDrawing.value = false
-    saveHistory()
+
+function move(event: PointerEvent) {
+  if (!ctx || !event.isPrimary) return
+  const next = position(event)
+  if (tip.value && event.pointerType === 'mouse') {
+    tip.value.style.left = (next.x / SIZE) * 100 + '%'
+    tip.value.style.top = (next.y / SIZE) * 100 + '%'
   }
+  if (pointer !== event.pointerId) return
+  // Connect successive midpoints so even sparse touch samples form a smooth stroke.
+  ctx.beginPath()
+  ctx.moveTo(midpoint.x, midpoint.y)
+  midpoint = { x: (last.x + next.x) / 2, y: (last.y + next.y) / 2 }
+  ctx.quadraticCurveTo(last.x, last.y, midpoint.x, midpoint.y)
+  ctx.stroke()
+  last = next
 }
 
-const cyclePencil = () => (pencilSize.value = pencilSize.value === 'S' ? 'M' : pencilSize.value === 'M' ? 'L' : 'S')
-const erase = () => (currentColor.value = PAPER)
-const clear = () => {
-  if (!ctx.value) return
-  ctx.value.fillStyle = PAPER
-  ctx.value.fillRect(0, 0, SIZE, SIZE)
-  saveHistory()
+function finish(event?: PointerEvent) {
+  if (!ctx || !drawing.value || (event && pointer !== event.pointerId)) return
+  if (event?.type === 'pointerup') last = position(event)
+  ctx.beginPath()
+  ctx.moveTo(midpoint.x, midpoint.y)
+  ctx.lineTo(last.x, last.y)
+  ctx.stroke()
+  drawing.value = false
+  pointer = undefined
+  remember(ctx.getImageData(0, 0, SIZE, SIZE))
 }
 
-const sanitize = (s: string) => s.trim().replace(/[<>"']/g, '').slice(0, 100)
+const sanitize = (text: string) => text.replace(/[<>"']/g, '').trim()
 
-const isBlank = () => {
-  const tmp = document.createElement('canvas')
-  tmp.width = SIZE
-  tmp.height = SIZE
-  const c = tmp.getContext('2d')!
-  c.fillStyle = PAPER
-  c.fillRect(0, 0, SIZE, SIZE)
-  return tmp.toDataURL() === canvas.value!.toDataURL()
-}
-
-const submit = () => {
+function submit() {
+  if (busy.value) return
+  const name = sanitize(author.value)
+  if (!name || name.length > 20) {
+    error.value = name ? 'Massimo 20 caratteri per il nome' : 'Inserisci il tuo nome'
+    nameInput.value?.focus()
+    return
+  }
+  if (!canvas.value || blank.value) {
+    error.value = 'Prima disegna qualcosa'
+    canvas.value?.focus()
+    return
+  }
   error.value = ''
-  const a = sanitize(author.value)
-  if (!a) return (error.value = 'Enter a name')
-  if (a.length > 20) return (error.value = 'Name must be 20 characters or less')
-  if (!canvas.value || isBlank()) return (error.value = 'Draw something first')
-  emit('save', { canvas: canvas.value.toDataURL(), author: a, description: sanitize(description.value) })
+  emit('save', {
+    canvas: canvas.value.toDataURL('image/png'),
+    author: name,
+    description: sanitize(description.value).slice(0, MAX_DESC)
+  })
 }
 
-const reset = () => {
-  author.value = ''
-  description.value = ''
-  error.value = ''
+function reset() {
+  author.value = description.value = error.value = ''
+  erasing.value = false
+  color.value = colors[0].ink
+  width.value = 2
   initCanvas()
 }
 defineExpose({ reset })
 
 watch(
   () => props.open,
-  (o) => o && nextTick(() => setTimeout(initCanvas, 60))
+  (open) => {
+    if (!open) finish()
+    else {
+      error.value = ''
+      if (!ctx) initCanvas()
+    }
+  },
+  { flush: 'post' }
 )
 onMounted(() => props.open && initCanvas())
 </script>
 
 <template>
-  <UiModal :open="open" title="draw a note" @update:open="emit('update:open', $event)">
-    <div class="space-y-3">
-      <!-- toolbar -->
-      <div class="rounded-[4px] border border-border bg-surface-2 p-2.5">
-        <div class="flex flex-wrap items-center justify-center gap-1.5">
-          <button
-            v-for="c in colors"
-            :key="c"
-            type="button"
-            :aria-label="`color ${c}`"
-            class="h-6 w-6 rounded-full border transition-transform"
-            :class="currentColor === c ? 'scale-110 border-accent' : 'border-border-strong'"
-            :style="{ backgroundColor: c }"
-            @click="currentColor = c"
+  <UiModal wide :open="open" title="Lascia un disegno" @update:open="emit('update:open', $event)">
+    <form class="editor" novalidate @submit.prevent="submit" @keydown="shortcuts">
+      <div class="layout">
+        <fieldset class="tools" :disabled="busy" aria-label="Strumenti">
+          <div class="buttons">
+            <button
+              type="button"
+              aria-label="Matita"
+              title="Matita"
+              :aria-pressed="!erasing"
+              @click="erasing = false"
+            >
+              <Icon name="lucide:pencil" />
+            </button>
+            <button
+              type="button"
+              aria-label="Gomma"
+              title="Gomma"
+              :aria-pressed="erasing"
+              @click="erasing = true"
+            >
+              <Icon name="lucide:eraser" />
+            </button>
+            <i aria-hidden="true" />
+            <button
+              v-for="size in sizes"
+              :key="size.width"
+              type="button"
+              class="thickness"
+              :title="size.label"
+              :aria-label="'Spessore ' + size.label.toLowerCase()"
+              :aria-pressed="width === size.width"
+              @click="width = size.width"
+            >
+              <span
+                class="rounded-full bg-current"
+                :style="{ width: size.width + 2 + 'px', aspectRatio: '1' }"
+              />
+            </button>
+            <i aria-hidden="true" />
+            <button
+              type="button"
+              aria-label="Annulla tratto"
+              title="Annulla tratto"
+              :disabled="step <= 0"
+              @click="restore(step - 1)"
+            >
+              <Icon name="lucide:undo-2" />
+            </button>
+            <button
+              type="button"
+              aria-label="Ripeti tratto"
+              title="Ripeti tratto"
+              :disabled="step >= history.length - 1"
+              @click="restore(step + 1)"
+            >
+              <Icon name="lucide:redo-2" />
+            </button>
+            <button
+              type="button"
+              aria-label="Cancella tutto"
+              title="Cancella tutto"
+              :disabled="blank"
+              @click="clear"
+            >
+              <Icon name="lucide:trash-2" />
+            </button>
+          </div>
+          <div class="palette" role="group" aria-label="Colori">
+            <button
+              v-for="swatch in colors"
+              :key="swatch.ink"
+              type="button"
+              :aria-label="'Colore ' + swatch.name.toLowerCase()"
+              :title="swatch.name"
+              :style="{ color: swatch.ink }"
+              :aria-pressed="color === swatch.ink && !erasing"
+              @click="pickColor(swatch.ink)"
+            >
+              <span class="swatch">
+                <Icon
+                  v-if="color === swatch.ink && !erasing"
+                  name="lucide:check"
+                  class="text-white"
+                />
+              </span>
+            </button>
+          </div>
+        </fieldset>
+
+        <div class="paper" :style="{ backgroundColor: PAPER }">
+          <canvas
+            ref="canvas"
+            aria-label="Tela da disegno"
+            tabindex="0"
+            :width="SIZE"
+            :height="SIZE"
+            class="block aspect-square w-full touch-none select-none"
+            @pointerdown="start"
+            @pointermove="move"
+            @pointerup="finish"
+            @pointercancel="finish"
+            @lostpointercapture="finish"
+            @contextmenu.prevent
           />
-        </div>
-        <div class="mt-2 flex items-center justify-between">
-          <div class="flex gap-1">
-            <button type="button" class="rounded-[3px] p-1.5 text-muted hover:text-accent disabled:opacity-30" :disabled="step <= 0" @click="undo">
-              <Icon name="mdi:undo" class="text-lg" />
-            </button>
-            <button type="button" class="rounded-[3px] p-1.5 text-muted hover:text-accent disabled:opacity-30" :disabled="step >= history.length - 1" @click="redo">
-              <Icon name="mdi:redo" class="text-lg" />
-            </button>
+          <span
+            ref="tip"
+            class="tip"
+            aria-hidden="true"
+            :style="{
+              width: (brushWidth / SIZE) * 100 + '%',
+              backgroundColor: erasing ? PAPER : color
+            }"
+          />
+          <div v-if="blank && !drawing" class="hint" aria-hidden="true">
+            Disegna qui
+            <svg
+              viewBox="0 0 125 46"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path
+                d="M5 10Q50 1 117 9M73 15C75 34 107 36 102 25C98 15 79 42 119 39M111 34L120 39L112 44"
+              />
+            </svg>
           </div>
-          <div class="flex gap-1">
-            <button type="button" class="rounded-[3px] p-1.5 text-muted hover:text-accent" aria-label="eraser" @click="erase">
-              <Icon name="mdi:eraser" class="text-lg" />
-            </button>
-            <button type="button" class="rounded-[3px] p-1.5 text-muted hover:text-accent" aria-label="clear" @click="clear">
-              <Icon name="mdi:delete-outline" class="text-lg" />
-            </button>
-            <button type="button" class="relative rounded-[3px] p-1.5 text-muted hover:text-accent" aria-label="pencil size" @click="cyclePencil">
-              <Icon name="mdi:pencil" class="text-lg" />
-              <span class="absolute -right-0.5 bottom-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-accent text-[9px] font-bold text-bg">{{ pencilSize }}</span>
-            </button>
+        </div>
+
+        <fieldset class="details" :disabled="saving">
+          <label>
+            Il tuo nome
+            <input
+              ref="nameInput"
+              v-model="author"
+              required
+              type="text"
+              maxlength="20"
+              placeholder="Nome o nickname"
+              autocomplete="nickname"
+              @input="error = ''"
+            />
+          </label>
+          <label>
+            <span class="flex items-center justify-between gap-1">
+              <span>Didascalia <span class="font-normal text-faint">(facoltativa)</span></span>
+              <span aria-hidden="true" class="font-mono text-xs font-normal text-faint"
+                >{{ description.length }}/{{ MAX_DESC }}</span
+              >
+            </span>
+            <input
+              v-model="description"
+              aria-label="Didascalia"
+              type="text"
+              placeholder="Dai un titolo al disegno"
+              :maxlength="MAX_DESC"
+            />
+          </label>
+        </fieldset>
+
+        <div class="actions">
+          <p v-if="error || postError" role="alert" class="mb-2 text-sm text-danger">
+            {{ error || postError }}
+          </p>
+          <div class="flex items-center justify-between gap-2">
+            <UiButton type="button" variant="ghost" @click="emit('update:open', false)"
+              >Annulla</UiButton
+            >
+            <UiButton type="submit" :disabled="busy">
+              <Icon v-if="saving" name="lucide:loader-circle" class="animate-spin" />
+              <Icon v-else-if="preview" name="lucide:save" />
+              <Icon v-else name="lucide:send" />
+              {{ saving ? 'Salvo…' : preview ? 'Salva qui' : 'Pubblica' }}
+            </UiButton>
           </div>
         </div>
       </div>
-
-      <!-- canvas -->
-      <div class="mx-auto w-full max-w-[300px] overflow-hidden rounded-[4px] border border-border-strong" :style="{ backgroundColor: PAPER }">
-        <canvas
-          ref="canvas"
-          class="aspect-square w-full cursor-crosshair touch-none"
-          @mousedown="start"
-          @mousemove="move"
-          @mouseup="end"
-          @mouseleave="end"
-          @touchstart.prevent="start"
-          @touchmove.prevent="move"
-          @touchend.prevent="end"
-        />
-      </div>
-
-      <input
-        v-model="author"
-        type="text"
-        placeholder="your name"
-        maxlength="20"
-        class="w-full rounded-[3px] border border-border bg-surface-2 px-3 py-2 font-mono text-sm text-text placeholder:text-faint focus:border-accent focus:outline-none"
-      />
-      <input
-        v-model="description"
-        type="text"
-        placeholder="a short caption (optional)"
-        :maxlength="MAX_DESC"
-        class="w-full rounded-[3px] border border-border bg-surface-2 px-3 py-2 font-mono text-sm text-text placeholder:text-faint focus:border-accent focus:outline-none"
-      />
-
-      <p v-if="error" class="font-mono text-sm text-danger">! {{ error }}</p>
-
-      <div class="flex items-center justify-between">
-        <span class="font-mono text-xs text-faint">{{ description.length }}/{{ MAX_DESC }}</span>
-        <div class="flex gap-2">
-          <UiButton variant="ghost" size="sm" @click="emit('update:open', false)">Cancel</UiButton>
-          <UiButton size="sm" :disabled="saving" @click="submit">
-            <Icon :name="saving ? 'mdi:loading' : 'mdi:upload'" :class="['text-base', saving && 'animate-spin']" />
-            {{ saving ? 'Saving' : 'Post' }}
-          </UiButton>
-        </div>
-      </div>
-    </div>
+    </form>
   </UiModal>
 </template>
+
+<style scoped>
+.editor {
+  container-type: inline-size;
+}
+.layout {
+  display: grid;
+  gap: 14px;
+  max-width: 380px;
+  margin: auto;
+}
+.buttons,
+.palette {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+}
+.buttons {
+  grid-template-columns: repeat(2, 1fr) 8px repeat(3, 1fr) 8px repeat(3, 1fr);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  border-radius: 10px;
+  padding: 3px;
+  align-items: center;
+}
+.buttons i {
+  height: 18px;
+  width: 1px;
+  margin: auto;
+  background: var(--color-border);
+}
+.tools button {
+  display: grid;
+  height: 36px;
+  place-items: center;
+  font-size: 18px;
+  border-radius: 7px;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.buttons button[disabled] {
+  opacity: 0.3;
+}
+.buttons button[aria-pressed='true'] {
+  background: var(--color-accent);
+  color: white;
+}
+.buttons button.thickness[aria-pressed='true'] {
+  color: var(--color-accent);
+  background: #e7ecff;
+}
+.palette {
+  margin-top: 6px;
+}
+.palette button {
+  height: 40px;
+}
+.swatch {
+  display: grid;
+  place-items: center;
+  width: min(7cqi, 25px);
+  aspect-ratio: 1;
+  background: currentColor;
+  border-radius: 50%;
+  transition: transform 0.18s;
+}
+.palette [aria-pressed='true'] .swatch {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.paper {
+  position: relative;
+  isolation: isolate;
+  width: min(100%, clamp(224px, 42svh, 380px));
+  aspect-ratio: 1;
+  margin: auto;
+  border: 1px solid #c9c5b7;
+  border-radius: 3px;
+  box-shadow:
+    0 3px 4px #30291c08,
+    0 8px 18px #30291c06;
+}
+.paper::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, #34538526 1px, transparent 1.1px) center / 5% 5%;
+  pointer-events: none;
+}
+.tip {
+  display: none;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  aspect-ratio: 1;
+  box-shadow:
+    0 0 0 1px #fff,
+    0 0 0 2px #19191199;
+  pointer-events: none;
+}
+.hint {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -40%) rotate(-7deg);
+  color: var(--color-accent);
+  pointer-events: none;
+  user-select: none;
+  font: italic 30px/1 var(--font-book);
+  white-space: nowrap;
+  letter-spacing: -0.045em;
+}
+.hint svg {
+  width: 100%;
+  height: 44px;
+}
+.details {
+  display: grid;
+  gap: 12px;
+}
+.details label {
+  font-size: 14px;
+  font-weight: 500;
+}
+.details input {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+  padding: 8px 11px;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+.details input::placeholder {
+  color: var(--color-faint);
+}
+.details input:focus {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  canvas {
+    cursor: none;
+  }
+  canvas:hover + .tip {
+    display: block;
+  }
+  .buttons button:enabled:not([aria-pressed='true']):hover {
+    background: var(--color-surface-2);
+  }
+  .palette button:enabled:hover .swatch {
+    transform: scale(1.1);
+  }
+}
+@container (min-width: 590px) {
+  .layout {
+    max-width: none;
+    grid-template-columns: 1.05fr 1fr;
+    grid-template-rows: auto 1fr auto;
+    gap: 18px 26px;
+  }
+  .paper {
+    grid-area: 1 / 1 / 4 / 2;
+    width: 100%;
+    align-self: start;
+    margin: 0;
+  }
+  .details {
+    align-content: center;
+    gap: 16px;
+  }
+}
+@media (max-width: 680px) and (max-height: 820px) {
+  .paper {
+    width: min(100%, clamp(200px, 96svh - 364px, 42svh));
+  }
+  .layout,
+  .details {
+    row-gap: 8px;
+  }
+  .details input {
+    padding-block: 6px;
+  }
+}
+@media (max-width: 680px) and (max-height: 600px) {
+  .layout,
+  .details {
+    row-gap: 4px;
+  }
+  .palette {
+    margin-top: 0;
+  }
+}
+</style>

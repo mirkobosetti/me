@@ -1,368 +1,488 @@
 <script setup lang="ts">
-import {
-  personalInfo,
-  workExperiences,
-  education,
-  projects,
-  skills,
-  socialLinks
-} from '~/data/portfolio'
-import { usePdf } from '~/composables/usePdf'
+import { products } from '#shared/site'
+import { socialLinks, education, skills } from '~/data/portfolio'
 
-const { openPdf } = usePdf()
-
-useSeoMeta({
-  title: 'Home'
+useSeoMeta({ title: 'Full stack developer a Trento' })
+const consoleOpen = ref(false)
+const night = ref(false)
+const secret = ref(false)
+const feedback = useTimeoutFn(
+  () => {
+    secret.value = false
+  },
+  3500,
+  { immediate: false }
+)
+function nightShortcut() {
+  night.value = !night.value
+  secret.value = true
+  feedback.start()
+}
+const commandInput = ref<HTMLInputElement>()
+const command = ref('')
+const output = ref('Digita help per i comandi.')
+let sequence = ''
+useEventListener('keydown', (event: KeyboardEvent) => {
+  if (
+    event.ctrlKey ||
+    event.altKey ||
+    event.metaKey ||
+    event.repeat ||
+    (event.target instanceof HTMLElement &&
+      event.target.closest('input, textarea, [contenteditable], dialog, [role="dialog"]'))
+  )
+    return
+  const key = event.key.toLowerCase()
+  if ((event.code === 'Backquote' || key === '~') && !consoleOpen.value) {
+    event.preventDefault()
+    consoleOpen.value = true
+    nextTick(() => commandInput.value?.focus())
+  }
+  if (key === 'escape') night.value = false
+  sequence = (sequence + key.replace('arrow', '')).slice(-40)
+  if (sequence.endsWith('upupdowndownleftrightleftrightba') || sequence.endsWith('miao')) {
+    nightShortcut()
+    sequence = ''
+  }
 })
-
-const skillGroups = [
-  { label: 'frontend', icon: 'mdi:code-braces', items: skills.frontend },
-  { label: 'tools', icon: 'mdi:tools', items: skills.tools },
-  { label: 'backend', icon: 'mdi:server', items: skills.backend },
-  { label: 'soft skills', icon: 'mdi:account-group', items: skills.soft }
-]
-
-const stats = [
-  { value: personalInfo.yearsExperience, label: 'years shipping' },
-  { value: String(projects.length), label: 'projects built' },
-  { value: personalInfo.location.split(',')[0], label: 'based in' }
-]
+function runCommand() {
+  const cmd = command.value.trim().toLowerCase()
+  command.value = ''
+  if (cmd === 'exit') {
+    consoleOpen.value = false
+    return
+  }
+  if (cmd === 'miao') {
+    nightShortcut()
+    consoleOpen.value = false
+    return
+  }
+  const answers: Record<string, string> = {
+    help: 'whoami   stack   ls   miao   exit',
+    whoami: 'mirko@trento • Full stack developer, Daze e Rhaeticon',
+    stack: 'Vue / Nuxt / React / TypeScript / .NET / PostgreSQL',
+    ls: products.map((p) => p.slug).join('   '),
+    'sudo miao': '[sudo] password for gatto: ********   permission denyaed.',
+    '42': 'La risposta è giusta. Ora manca la domanda.'
+  }
+  output.value = Object.hasOwn(answers, cmd) ? answers[cmd]! : 'Comando sconosciuto. Prova help.'
+}
 </script>
 
 <template>
   <div>
-    <!-- ══════════════════ HERO ══════════════════ -->
-    <section class="mx-auto flex min-h-[calc(100dvh-4rem)] max-w-6xl items-center px-4 sm:px-6">
-      <div class="grid w-full items-center gap-10 py-16 md:grid-cols-[1.4fr_1fr] md:gap-12">
+    <section class="intro shell" aria-labelledby="name">
+      <h1 id="name">
+        Mirko <em>Bosetti</em>
+        <svg class="underline-ink" viewBox="0 0 460 33" fill="none" aria-hidden="true">
+          <path
+            d="M6 28Q137 2 446 8 236 9 76 31"
+            stroke="currentColor"
+            stroke-width="5.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            pathLength="1"
+          />
+        </svg>
+        <svg
+          class="emphasis"
+          viewBox="0 0 80 74"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="6"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M10 41 22 6m7 44 31-26M41 66l30-6" />
+        </svg>
+      </h1>
+      <div class="intro-body">
         <div>
-          <p class="mb-6 flex items-center gap-2 font-mono text-sm text-signal">
-            <span class="inline-block h-2 w-2 rounded-full bg-signal shadow-[0_0_8px_var(--color-signal)]" />
-            {{ personalInfo.availability }}
+          <h2>Full stack developer</h2>
+          <p>
+            A Trento sviluppo gestionali, siti e landing page per aziende e professionisti. Lavoro
+            in Daze e sono cofondatore di Rhaeticon.
           </p>
-
-          <h1
-            v-reveal
-            class="font-display text-6xl font-black leading-[0.92] tracking-tight sm:text-7xl lg:text-8xl"
-          >
-            MIRKO<br />
-            <span class="text-accent">BOSETTI</span><span class="text-accent">.</span>
-          </h1>
-
-          <p class="mt-6 max-w-[52ch] font-mono text-base leading-relaxed text-muted sm:text-lg">
-            Full Stack Web Developer crafting fast, scalable web apps — Vue &amp; Nuxt at heart,
-            React and .NET on the job. {{ personalInfo.yearsExperience }} years, based in
-            {{ personalInfo.location }}.
-          </p>
-
-          <div class="mt-8 flex flex-wrap gap-3">
-            <UiButton as="a" href="#projects" size="lg">
-              <Icon name="mdi:folder-multiple-outline" class="text-lg" />
-              View work
-            </UiButton>
-            <UiButton as="a" href="#contact" variant="outline" size="lg">
-              <Icon name="mdi:message-outline" class="text-lg" />
-              Get in touch
-            </UiButton>
+          <div class="social">
+            <a href="/cv.pdf" class="text-link" target="_blank" rel="noopener"
+              >Curriculum <Icon name="lucide:arrow-up-right"
+            /></a>
+            <a class="text-link" :href="socialLinks.github" target="_blank" rel="noopener"
+              >GitHub <Icon name="lucide:arrow-up-right"
+            /></a>
+            <a class="text-link" :href="socialLinks.linkedin" target="_blank" rel="noopener"
+              >LinkedIn <Icon name="lucide:arrow-up-right"
+            /></a>
           </div>
         </div>
-
-        <!-- avatar in pixel frame -->
-        <div v-reveal="150" class="relative mx-auto w-full max-w-xs md:max-w-none">
-          <div class="relative rounded-[6px] border border-border-strong bg-surface p-2">
-            <div
-              class="pointer-events-none absolute inset-0 rounded-[6px] shadow-[inset_0_0_60px_-20px_rgba(255,194,51,0.25)]"
-            />
-            <img
-              :src="personalInfo.avatar"
-              :alt="personalInfo.name"
-              class="w-full rounded-[4px] object-cover grayscale-[15%]"
-            />
-            <div
-              class="flex items-center justify-between border-t border-border px-1 pt-2 font-mono text-xs text-faint"
-            >
-              <span>~/avatar.png</span>
-              <span class="text-accent">{{ personalInfo.title }}</span>
-            </div>
-          </div>
-        </div>
+        <StudioCat class="desk" />
       </div>
     </section>
-
-    <!-- ══════════════════ ABOUT ══════════════════ -->
-    <section id="about" class="mx-auto max-w-6xl scroll-mt-20 px-4 py-20 sm:px-6">
-      <SectionHeading index="01" path="about" />
-
-      <div class="mt-10 grid gap-10 lg:grid-cols-[1.5fr_1fr]">
-        <div class="space-y-5">
-          <p
-            v-for="(paragraph, i) in personalInfo.about.summary"
-            :key="i"
-            v-reveal
-            class="max-w-[68ch] font-mono text-base leading-relaxed text-muted [&_strong]:font-semibold [&_strong]:text-text"
-            v-html="paragraph"
-          />
-
-          <div class="grid grid-cols-3 gap-3 pt-4">
-            <div
-              v-for="stat in stats"
-              :key="stat.label"
-              class="rounded-[4px] border border-border bg-surface/60 p-4"
-            >
-              <p class="font-display text-3xl font-bold text-accent sm:text-4xl">{{ stat.value }}</p>
-              <p class="mt-1 font-mono text-xs text-faint">{{ stat.label }}</p>
-            </div>
-          </div>
-        </div>
-
-        <div class="space-y-4">
-          <UiCard class="p-5">
-            <h3 class="mb-3 flex items-center gap-2 font-display text-lg font-bold">
-              <Icon name="mdi:target" class="text-accent" /> What I bring
-            </h3>
-            <ul class="space-y-2.5">
-              <li
-                v-for="s in personalInfo.about.strengths"
-                :key="s.boldText"
-                class="flex gap-2.5 font-mono text-sm text-muted"
-              >
-                <Icon name="mdi:chevron-right" class="mt-0.5 shrink-0 text-accent" />
-                <span><strong class="text-text">{{ s.boldText }}.</strong> {{ s.text }}</span>
-              </li>
-            </ul>
-          </UiCard>
-
-          <UiCard class="p-5">
-            <h3 class="mb-3 flex items-center gap-2 font-display text-lg font-bold">
-              <Icon name="mdi:coffee-outline" class="text-accent" /> Off the clock
-            </h3>
-            <ul class="space-y-2.5">
-              <li
-                v-for="h in personalInfo.about.hobbies"
-                :key="h.text"
-                class="flex gap-2.5 font-mono text-sm text-muted"
-              >
-                <Icon :name="h.icon" class="mt-0.5 shrink-0 text-faint" />
-                <span>{{ h.text }}</span>
-              </li>
-            </ul>
-          </UiCard>
-        </div>
+    <section id="projects" class="products shell" aria-labelledby="chosen">
+      <div class="product-index eyebrow">
+        <h2 id="chosen">Progetti scelti</h2>
+        <span>Settore</span>
       </div>
-    </section>
-
-    <!-- ══════════════════ EXPERIENCE ══════════════════ -->
-    <section id="experience" class="mx-auto max-w-6xl scroll-mt-20 px-4 py-20 sm:px-6">
-      <SectionHeading index="02" path="experience" />
-
-      <div class="mt-12 space-y-6">
-        <div
-          v-for="exp in workExperiences"
-          :key="exp.step"
-          v-reveal
-          class="relative grid gap-5 rounded-[4px] border border-border bg-surface/40 p-5 sm:grid-cols-[auto_1fr] sm:p-6"
-        >
-          <div class="flex sm:flex-col sm:items-center">
-            <div
-              class="flex h-16 w-16 items-center justify-center rounded-[4px] border border-border bg-bg p-2"
-            >
-              <img :src="exp.logo" :alt="`${exp.company.name} logo`" class="max-h-full max-w-full object-contain" />
-            </div>
-          </div>
-
-          <div>
-            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <h3 class="font-display text-2xl font-bold">{{ exp.title }}</h3>
-              <a
-                :href="exp.company.linkedin"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="flex items-center gap-1 font-mono text-sm text-muted transition-colors hover:text-accent"
-              >
-                @ {{ exp.company.name }}
-                <Icon name="mdi:linkedin" class="text-base" />
-              </a>
-            </div>
-            <p class="mt-1 font-mono text-sm text-danger/90">{{ exp.period }}</p>
-            <p class="mt-4 max-w-[70ch] font-mono text-sm leading-relaxed text-muted">
-              {{ exp.description }}
-            </p>
-
-            <ul class="mt-4 space-y-2">
-              <li
-                v-for="(c, i) in exp.contributions?.slice(0, 2)"
-                :key="i"
-                class="flex gap-2.5 font-mono text-sm text-muted"
-              >
-                <Icon name="mdi:chevron-right" class="mt-0.5 shrink-0 text-signal" />
-                <span>{{ c.description }}</span>
-              </li>
-            </ul>
-
-            <div class="mt-5 flex flex-wrap items-center gap-2">
-              <TechBadge v-for="t in exp.technologies?.slice(0, 6)" :key="t" :label="t" />
-              <UiButton
-                as="NuxtLink"
-                :to="`/experiences/${exp.company.name.toLowerCase()}`"
-                variant="ghost"
-                size="sm"
-                class="ml-auto"
-              >
-                Details <Icon name="mdi:arrow-right" />
-              </UiButton>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ══════════════════ EDUCATION ══════════════════ -->
-    <section id="education" class="mx-auto max-w-6xl scroll-mt-20 px-4 py-20 sm:px-6">
-      <SectionHeading index="03" path="education" />
-
-      <div class="mt-10 grid gap-5 md:grid-cols-2">
-        <UiCard v-reveal class="p-6">
-          <div class="mb-3 flex items-center justify-between">
-            <Icon name="mdi:school-outline" class="text-3xl text-accent" />
-            <span class="font-mono text-sm text-faint">{{ education.degree.period }}</span>
-          </div>
-          <h3 class="font-display text-xl font-bold leading-snug">{{ education.degree.title }}</h3>
-          <p class="mt-1 font-mono text-sm text-muted">{{ education.degree.institution }}</p>
-          <p class="mt-4 font-mono text-sm leading-relaxed text-muted">
-            {{ education.degree.description }}
-          </p>
-        </UiCard>
-
-        <UiCard v-reveal="100" class="p-6">
-          <Icon name="mdi:certificate-outline" class="mb-3 text-3xl text-accent" />
-          <h3 class="font-display text-xl font-bold">Certifications</h3>
-          <ul class="mt-4 space-y-3">
-            <li
-              v-for="cert in education.certifications"
-              :key="cert"
-              class="flex gap-2.5 font-mono text-sm text-muted"
-            >
-              <Icon name="mdi:check-circle-outline" class="mt-0.5 shrink-0 text-signal" />
-              <span>{{ cert }}</span>
-            </li>
-          </ul>
-        </UiCard>
-      </div>
-    </section>
-
-    <!-- ══════════════════ PROJECTS ══════════════════ -->
-    <section id="projects" class="mx-auto max-w-6xl scroll-mt-20 px-4 py-20 sm:px-6">
-      <SectionHeading index="04" path="projects" />
-
-      <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        <div
-          v-for="(project, i) in projects"
-          :key="project.slug"
-          v-reveal
-          class="h-full"
-        >
-          <ProjectCard
-            :slug="project.slug"
-            :title="project.title"
-            :description="project.description"
-            :image="project.image ?? ''"
-            :technologies="project.technologies"
-            :index="i"
-          />
-        </div>
-      </div>
-    </section>
-
-    <!-- ══════════════════ SKILLS ══════════════════ -->
-    <section id="skills" class="mx-auto max-w-6xl scroll-mt-20 px-4 py-20 sm:px-6">
-      <SectionHeading index="05" path="skills" />
-
-      <div class="mt-10 divide-y divide-border border-y border-border">
-        <div
-          v-for="group in skillGroups"
-          :key="group.label"
-          v-reveal
-          class="grid gap-4 py-6 md:grid-cols-[220px_1fr] md:items-start"
-        >
-          <div class="flex items-center gap-2.5">
-            <Icon :name="group.icon" class="text-xl text-accent" />
-            <span class="font-display text-lg font-bold">{{ group.label }}</span>
-          </div>
-          <div class="flex flex-wrap gap-2">
-            <TechBadge v-for="item in group.items" :key="item" :label="item" />
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ══════════════════ NOTES ══════════════════ -->
-    <section id="notes" class="mx-auto max-w-6xl scroll-mt-20 px-4 py-20 sm:px-6">
-      <SectionHeading index="06" path="notes" />
-      <p class="mt-6 max-w-[60ch] font-mono text-sm text-muted">
-        Draw something and leave it on the wall. A little guestbook, rendered on canvas.
-      </p>
-      <NotesBoard class="mt-8" />
-    </section>
-
-    <!-- ══════════════════ CONTACT ══════════════════ -->
-    <section id="contact" class="mx-auto max-w-6xl scroll-mt-20 px-4 py-20 sm:px-6">
-      <SectionHeading index="07" path="contact" />
-
-      <div
-        v-reveal
-        class="mt-10 overflow-hidden rounded-[6px] border border-border bg-surface/50"
+      <NuxtLink
+        v-for="(product, i) in products"
+        :key="product.slug"
+        :to="'/projects/' + product.slug"
+        class="project-line"
       >
-        <div class="grid gap-8 p-6 sm:p-10 lg:grid-cols-[1.2fr_1fr]">
-          <div>
-            <h3 class="font-display text-3xl font-bold leading-tight sm:text-4xl">
-              Let's build<br /><span class="text-accent">something good.</span>
-            </h3>
-            <p class="mt-4 max-w-[46ch] font-mono text-sm leading-relaxed text-muted">
-              Open to full stack and frontend roles, remote positions, and interesting projects.
-              Drop a line and I'll get back to you.
-            </p>
-            <div class="mt-6 flex flex-wrap gap-3">
-              <UiButton as="a" :href="`mailto:${socialLinks.email}`" size="lg">
-                <Icon name="mdi:send" class="text-lg" /> Get in touch
-              </UiButton>
-              <UiButton variant="outline" size="lg" @click="openPdf">
-                <Icon name="mdi:file-account-outline" class="text-lg" /> View CV
-              </UiButton>
-            </div>
-          </div>
-
-          <div class="flex flex-col justify-center gap-3 border-border sm:border-l sm:pl-8 lg:pl-10">
-            <a
-              :href="`mailto:${socialLinks.email}`"
-              class="group flex items-center gap-3 font-mono text-sm text-muted transition-colors hover:text-accent"
-            >
-              <Icon name="mdi:email-outline" class="text-xl text-accent" />
-              {{ socialLinks.email }}
-            </a>
-            <a
-              :href="socialLinks.linkedin"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="group flex items-center gap-3 font-mono text-sm text-muted transition-colors hover:text-accent"
-            >
-              <Icon name="mdi:linkedin" class="text-xl text-accent" />
-              linkedin.com/in/mirkobosetti
-            </a>
-            <a
-              :href="socialLinks.github"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="group flex items-center gap-3 font-mono text-sm text-muted transition-colors hover:text-accent"
-            >
-              <Icon name="mdi:github" class="text-xl text-accent" />
-              github.com/mirkobosetti
-            </a>
-            <p class="flex items-center gap-3 font-mono text-sm text-muted">
-              <Icon name="mdi:map-marker-outline" class="text-xl text-faint" />
-              {{ personalInfo.location }}
-            </p>
-          </div>
-        </div>
+        <span class="eyebrow">0{{ i + 1 }}</span>
+        <ProductMark :slug="product.slug" />
+        <h3>{{ product.title }}</h3>
+        <span class="sector">{{ product.category }}</span>
+        <Icon name="lucide:arrow-up-right" class="out" />
+      </NuxtLink>
+    </section>
+    <CareerRide :night="night" @night="night = !night" />
+    <section id="about" class="shell about">
+      <div>
+        <h2 class="book-title">Dietro il <em>codice.</em></h2>
+        <p>
+          Mi piace seguire un prodotto dall’interfaccia alle API. Lavoro soprattutto con Vue, Nuxt,
+          React e .NET. Con Rhaeticon seguo anche la progettazione e la messa online dei siti.
+        </p>
+        <p>
+          Quando stacco, mi trovi in palestra, ai fornelli o alle prese con un nuovo pezzo di
+          hardware.
+        </p>
+      </div>
+      <div id="skills">
+        <details
+          v-for="(label, key) in { frontend: 'Frontend', backend: 'Backend', tools: 'Strumenti' }"
+          :key="key"
+        >
+          <summary>{{ label }}</summary>
+          <p>{{ skills[key].join(' · ') }}</p>
+        </details>
+        <details id="education">
+          <summary>Formazione</summary>
+          <p>
+            Diploma in Informatica e Telecomunicazioni, {{ education.degree.institution }} ({{
+              education.degree.period
+            }}).
+          </p>
+          <p>{{ education.certifications.join(' · ') }}</p>
+        </details>
       </div>
     </section>
+    <ProjectConsole />
+    <NotesBoard id="notes" class="shell" />
+    <NuxtLink v-if="secret" class="secret" role="status" to="/#experience" @click="secret = false"
+      >{{ night ? 'Corsa notturna' : 'Corsa diurna' }} ↗</NuxtLink
+    >
+    <UiModal v-model:open="consoleOpen" title="mirko@trento">
+      <form class="terminal" @submit.prevent="runCommand">
+        <p role="status">{{ output }}</p>
+        <label
+          >$
+          <input
+            ref="commandInput"
+            v-model="command"
+            aria-label="Comando"
+            autocomplete="off"
+            spellcheck="false"
+            maxlength="60"
+        /></label>
+      </form>
+    </UiModal>
   </div>
 </template>
+
+<style scoped>
+.intro {
+  container-type: inline-size;
+  padding-block: clamp(2rem, 4.15vw, 4.5rem) clamp(2.5rem, 5vw, 5rem);
+}
+h1 {
+  font: 400 19.25cqw/0.9 var(--font-book);
+  letter-spacing: -0.069em;
+  position: relative;
+  margin-left: -0.045em;
+  white-space: nowrap;
+}
+h1 em {
+  font-weight: 400;
+  letter-spacing: -0.065em;
+}
+.underline-ink,
+.emphasis {
+  position: absolute;
+  color: var(--color-accent);
+  overflow: visible;
+}
+.underline-ink {
+  width: 43%;
+  top: 97%;
+  left: 1%;
+  transform: rotate(-1.7deg);
+}
+.underline-ink path {
+  stroke-dasharray: 1;
+  animation: draw 0.85s 0.08s cubic-bezier(0.42, 0, 0.32, 1) backwards;
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.emphasis {
+  width: 6.4%;
+  left: 92%;
+  top: -2%;
+}
+.intro-body {
+  display: grid;
+  grid-template-columns: 1fr 0.95fr;
+  align-items: center;
+  margin-top: 5.7cqw;
+  gap: 6%;
+}
+.intro-body h2 {
+  font-size: clamp(1.7rem, 3.35cqw, 2.7rem);
+  font-weight: 550;
+  line-height: 1.04;
+  letter-spacing: -0.055em;
+}
+.intro-body p,
+.about p {
+  max-width: 42ch;
+  font-size: clamp(1.03rem, 1.72cqw, 1.35rem);
+  line-height: 1.43;
+  letter-spacing: -0.019em;
+  margin-top: 0.85em;
+  color: var(--color-muted);
+  text-wrap: pretty;
+}
+.desk {
+  width: 94%;
+  justify-self: center;
+  transform: rotate(1deg);
+}
+.social {
+  display: flex;
+  align-items: center;
+  gap: clamp(1rem, 2.3vw, 2.4rem);
+  margin-top: 1.15rem;
+  font-size: clamp(0.95rem, 1.15vw, 1.13rem);
+}
+.social a {
+  gap: 0.15em;
+}
+.social :deep(.iconify) {
+  color: var(--color-accent);
+  font-size: 1.13em;
+}
+.products {
+  padding-top: 1rem;
+  margin-bottom: clamp(4rem, 9vw, 9rem);
+}
+.project-line,
+.product-index {
+  display: grid;
+  grid-template-columns: 5% 11% 1fr 22% 4%;
+  align-items: center;
+}
+.product-index {
+  padding-bottom: 1rem;
+  border-bottom: 1.5px solid;
+}
+.product-index h2 {
+  grid-column: span 3;
+  letter-spacing: inherit;
+}
+.project-line {
+  border-bottom: 1px solid var(--color-border);
+  padding-block: clamp(1rem, 1.6vw, 1.6rem);
+}
+.project-line h3 {
+  font-weight: 500;
+  letter-spacing: -0.055em;
+  font-size: clamp(1.75rem, 3vw, 2.8rem);
+  line-height: 1.06;
+  max-width: 23ch;
+  margin-right: 1em;
+  transition: color 0.25s;
+}
+.sector {
+  font-size: clamp(1rem, 1.35vw, 1.26rem);
+  letter-spacing: -0.03em;
+}
+.project-line svg {
+  width: 77%;
+  transition: transform 0.4s cubic-bezier(0.3, 1.55, 0.45, 1);
+}
+.out {
+  justify-self: end;
+  font-size: clamp(1.7rem, 3vw, 2.8rem);
+  transition:
+    transform 0.3s,
+    color 0.3s;
+}
+.project-line:is(:hover, :focus-visible) h3,
+.project-line:is(:hover, :focus-visible) .out {
+  color: var(--color-accent);
+}
+.project-line:hover .out {
+  transform: translate(3px, -3px);
+}
+.project-line:hover svg {
+  transform: scale(1.14) rotate(-7deg);
+}
+.about {
+  display: grid;
+  grid-template-columns: 1fr 0.84fr;
+  padding-block: clamp(5rem, 10vw, 11rem);
+  gap: 8%;
+  align-items: center;
+}
+.about h2 {
+  font-size: clamp(3rem, 5.6vw, 5.3rem);
+}
+.about p {
+  font-size: clamp(1.04rem, 1.38vw, 1.25rem);
+  max-width: 48ch;
+}
+details {
+  border-block-start: 1px solid var(--color-border);
+}
+details:last-child {
+  border-block-end: 1px solid var(--color-border);
+}
+summary {
+  display: flex;
+  justify-content: space-between;
+  font-size: clamp(1.25rem, 2vw, 2rem);
+  letter-spacing: -0.045em;
+  align-items: center;
+  padding-block: 0.85em;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary::after {
+  content: '+';
+  color: var(--color-accent);
+}
+details[open] summary::after {
+  content: '−';
+}
+details p {
+  margin: 0 0 1.5rem;
+  font-size: 1rem;
+}
+.secret {
+  position: fixed;
+  bottom: 1.75rem;
+  right: 1.75rem;
+  padding: 0.75em 1.1em;
+  background: var(--color-accent);
+  color: white;
+  z-index: 6;
+  border-radius: 2rem;
+  font-family: var(--font-mono);
+}
+.terminal {
+  font-family: var(--font-mono);
+  background: #202420;
+  color: #b8fe9e;
+  border-radius: 0.5rem;
+  padding: 1rem;
+}
+.terminal label {
+  display: flex;
+  gap: 0.6em;
+  margin-top: 1rem;
+}
+.terminal input {
+  flex: 1;
+  min-width: 0;
+}
+@media (max-width: 760px) {
+  .intro {
+    padding-top: 2rem;
+  }
+  .intro-body {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    margin-top: 9cqw;
+  }
+  .intro-body p {
+    max-width: 38ch;
+  }
+  .social {
+    margin-top: 0.7rem;
+    gap: 1.25rem;
+  }
+  .desk {
+    width: min(77%, 335px);
+    margin-top: 6px;
+  }
+  .project-line {
+    grid-template-columns: 0 23% 1fr 10%;
+    grid-template-rows: auto auto;
+    row-gap: 0.44rem;
+    padding-block: 1.25rem;
+  }
+  .project-line .eyebrow,
+  .product-index span {
+    display: none;
+  }
+  .project-line h3 {
+    grid-column: 3;
+    align-self: end;
+    font-size: clamp(1.45rem, 5.65vw, 2rem);
+    margin-right: 0.15em;
+  }
+  .project-line svg {
+    grid-column: 2;
+    grid-row: span 2;
+    width: 84%;
+  }
+  .sector {
+    grid-column: 3;
+    align-self: start;
+    font-size: 0.94rem;
+    color: var(--color-muted);
+  }
+  .out {
+    grid-column: 4;
+    grid-row: 1/3;
+  }
+  .about {
+    grid-template-columns: 1fr;
+    gap: 2.5rem;
+  }
+}
+@media (max-width: 525px) {
+  h1 {
+    font-size: 29cqw;
+    line-height: 0.77;
+  }
+  h1 em {
+    display: block;
+    margin-left: 0.5em;
+  }
+  .emphasis {
+    left: 58%;
+    width: 11%;
+    top: -6%;
+  }
+  .underline-ink {
+    top: 102%;
+    width: 66%;
+    left: 17%;
+  }
+  .intro-body {
+    margin-top: 14cqw;
+  }
+}
+@media (max-width: 360px) {
+  .social {
+    gap: 0.8rem;
+    font-size: 0.875rem;
+  }
+}
+</style>

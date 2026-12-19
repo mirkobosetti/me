@@ -3,27 +3,25 @@ import tailwindcss from '@tailwindcss/vite'
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-01',
-  devtools: { enabled: true },
+  devtools: { enabled: process.env.NUXT_PUBLIC_LOCAL_NOTES !== 'true' },
 
   modules: ['@nuxt/icon', '@vueuse/nuxt'],
 
   css: ['~/assets/css/main.css'],
 
   vite: {
+    optimizeDeps: { include: ['clsx', 'tailwind-merge'] },
     plugins: [tailwindcss()]
   },
 
-  // Dark-locked terminal aesthetic
   app: {
     head: {
-      htmlAttrs: { lang: 'en', class: 'dark' },
+      htmlAttrs: { lang: 'it' },
       link: [
         { rel: 'icon', href: '/favicon.ico', sizes: '32x32' },
         { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
         { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
-        { rel: 'manifest', href: '/site.webmanifest' },
-        { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
-        { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' }
+        { rel: 'manifest', href: '/site.webmanifest' }
       ]
     },
     pageTransition: { name: 'page', mode: 'out-in' }
@@ -36,6 +34,7 @@ export default defineNuxtConfig({
   runtimeConfig: {
     databaseUrl: process.env.DATABASE_URL || process.env.NUXT_DATABASE_URL,
     public: {
+      localNotes: process.env.NUXT_PUBLIC_LOCAL_NOTES === 'true',
       siteUrl: 'https://mirkobosetti.com'
     }
   },

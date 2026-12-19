@@ -14,7 +14,7 @@ const site = {
 
 useHead({
   titleTemplate: (t) => (t ? `${t} · Mirko Bosetti` : site.title),
-  meta: [{ name: 'theme-color', content: '#0a0a0b' }],
+  meta: [{ name: 'theme-color', content: '#faf9f4' }],
   link: [{ rel: 'canonical', href: () => siteUrl + route.path }]
 })
 

@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675">
+  <title>Gestoide</title>
+  <desc>Una cartella con una foto delle montagne, un disco e una pellicola.</desc>
+  <defs>
+    <radialGradient id="sky" cx=".49" cy=".4" r=".72">
+      <stop stop-color="#324ed1"/>
+      <stop offset="1" stop-color="#101c4b"/>
+    </radialGradient>
+    <linearGradient id="sunset" x2="0" y2="1">
+      <stop stop-color="#ff7968"/>
+      <stop offset="1" stop-color="#fff5a2"/>
+    </linearGradient>
+    <linearGradient id="folder" x1=".2" y1="0" x2=".8" y2="1">
+      <stop stop-color="#ffeb89"/>
+      <stop offset="1" stop-color="#ffb237"/>
+    </linearGradient>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.7" fill="#a2c3ff" opacity=".22"/>
+    </pattern>
+    <pattern id="holes" width="26" height="12" patternUnits="userSpaceOnUse">
+      <rect x="2" width="16" height="12" rx="3" fill="#fff6d8"/>
+    </pattern>
+    <path id="spark" d="M0-36Q2-2 26 0 2 2 0 36-2 2-26 0-2-2 0-36" />
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1200v675H0z"/>
+  <path fill="url(#dots)" d="M0 0h1200v675H0z"/>
+  <g fill="#fff3ba">
+    <use href="#spark" transform="translate(239 277)"/>
+    <use href="#spark" transform="translate(286 240) scale(.5)"/>
+    <use href="#spark" transform="translate(961 408) scale(.86)"/>
+    <use href="#spark" transform="translate(920 453) scale(.45)"/>
+    <use href="#spark" transform="translate(872 121) scale(.65)"/>
+    <use href="#spark" transform="translate(543 79) scale(.48)"/>
+  </g>
+  <g transform="rotate(-4 600 360)" stroke="#101c45" stroke-width="8" stroke-linejoin="round">
+    <path fill="#101c45" d="M330 326h561l-32 222q-4 44-48 44H393q-40 0-44-44z"/>
+    <path fill="#ff973b" d="M337 528 311 243q-3-31 31-31h125q19 0 32 15l34 42h289q24 0 24 24l-13 235z"/>
+    <g transform="rotate(-12 471 295)">
+      <rect x="372" y="126" width="270" height="244" rx="12" fill="#fffcec"/>
+      <g stroke="none">
+        <path fill="url(#sunset)" d="M393 148h228v188H393z"/>
+        <circle cx="548" cy="202" r="33" fill="#fff4b6"/>
+        <path fill="#6470dc" d="m393 247 80-53 96 87 52-57v112H393z"/>
+        <path fill="#fffcec" d="m438 217 35-23 42 38-31-9-9 12-10-19z"/>
+        <path fill="#143373" d="m393 264 64-15 73 43 91-50v94H393z"/>
+      </g>
+    </g>
+    <g transform="translate(687 230)">
+      <circle r="144" fill="#182557" stroke="#fffcec" stroke-width="6"/>
+      <path d="M-125-18A126 126 0 0 1-30-122M125 18A126 126 0 0 1 30 122M-103-15A104 104 0 0 1-25-101M103 15A104 104 0 0 1 25 101M-81-12A82 82 0 0 1-20-80" stroke="#5268ba" stroke-width="5" fill="none"/>
+      <circle r="60" fill="#ff786a"/>
+      <circle r="12" fill="#fff5da"/>
+    </g>
+    <g transform="rotate(18 800 296)">
+      <rect x="721" y="203" width="183" height="176" rx="9" fill="#101c45"/>
+      <path fill="url(#holes)" stroke="none" d="M727 216h170v12H727zM727 348h170v12H727z"/>
+      <rect x="731" y="241" width="163" height="96" rx="4" fill="#70d7cf" stroke="none"/>
+      <path fill="#101c45" stroke="none" d="M794 260v58l47-29z"/>
+    </g>
+    <path fill="url(#folder)" d="M340 537 317 331q-4-31 26-31h137q20 0 34 15l29 31h324q33 0 28 31l-34 160q-7 35-41 35H378q-34 0-38-35z"/>
+    <path d="M339 355v-13q0-20 18-20h108" fill="none" stroke="#fff7c0" stroke-linecap="round"/>
+    <g stroke="none" fill="#101c45">
+      <text x="597" y="494" font-size="96" text-anchor="middle" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" letter-spacing="-5" font-weight="bold">Gestoide</text>
+      <path d="M764 529h54v6h-54zM746 529h10v6h-10z"/>
+    </g>
+  </g>
+</svg>
