@@ -6,9 +6,10 @@ import { socialLinks } from '~/data/portfolio'
     <span class="eyebrow">Contatti</span>
     <div class="foot-top">
       <h2 class="book-title">Ci <em>sentiamo?</em></h2>
-      <a :href="'mailto:' + socialLinks.email" class="email text-link"
-        >{{ socialLinks.email }} <Icon name="lucide:arrow-up-right"
-      /></a>
+      <a :href="'mailto:' + socialLinks.email" class="email text-link">
+        <span>{{ socialLinks.email }}</span>
+        <Icon name="lucide:arrow-up-right" />
+      </a>
     </div>
     <div class="foot-base">
       <span>© {{ new Date().getFullYear() }} Mirko Bosetti</span>
